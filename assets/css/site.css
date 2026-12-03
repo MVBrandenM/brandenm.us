@@ -535,7 +535,7 @@ html.is-ready .dots { opacity: 1; }
 .stat:last-child { border-right: 0; }
 .stat__num {
   font-family: var(--f-display); font-stretch: 110%; font-weight: 700;
-  font-size: min(3.3vw, 7.4vh); line-height: 1; letter-spacing: -0.01em;
+  font-size: min(3.3vw, 7.4vh, 58px); line-height: 1; letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .stat__label { margin-top: 10px; font: 500 11px/1.45 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); max-width: 26ch; }
@@ -670,6 +670,7 @@ html.is-ready .r-hero__photo img { opacity: 1; transform: none; }
   display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--ink-hair); border-radius: 100px;
   transition: background-color .3s, color .3s, border-color .3s;
 }
+.tabs-bar__dl.is-off { visibility: hidden; pointer-events: none; }
 .tabs-bar__dl:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
 .tabs-bar__dl svg { width: 11px; height: 11px; stroke: currentColor; stroke-width: 1.7; fill: none; }
 
