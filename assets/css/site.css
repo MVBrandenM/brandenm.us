@@ -97,6 +97,9 @@ ul, ol { padding: 0; list-style: none; }
   opacity: .085; mix-blend-mode: overlay;
   animation: grain 1.2s steps(6) infinite;
 }
+/* A fixed, blended, animated layer over a scrolling page is costly on phones
+   and is one of the things that makes iPhone Safari flash while scrolling. */
+@media (hover: none) { .grain { display: none; } }
 @keyframes grain {
   0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); }
   40% { transform: translate(2%, -3%); } 60% { transform: translate(-2%, -1%); }
@@ -230,7 +233,7 @@ html.from-nav.is-lifted .curtain .curtain__mark { opacity: 0; }
   margin: 0; padding: var(--pad); border: 0;
   background: rgba(18, 18, 18, 0);
   color: var(--white);
-  display: none; place-items: center;
+  display: none; place-items: center; grid-template-columns: minmax(0, 1fr);
   -webkit-backdrop-filter: blur(0px); backdrop-filter: blur(0px);
   transition: background-color .5s var(--ease-out), backdrop-filter .5s var(--ease-out), -webkit-backdrop-filter .5s var(--ease-out);
 }
@@ -333,19 +336,32 @@ html.home { scroll-behavior: smooth; }
   left: 50%; top: 5svh;
   height: 110svh; width: auto; aspect-ratio: 1498 / 2000;
   transform: translate3d(calc(-50% + var(--px, 0px)), var(--py, 0px), 0);
-  will-change: transform;
-}
-.hero__portrait img {
-  width: 100%; height: 100%; object-fit: cover;
   --fade: 88%;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(#000 var(--fade), transparent);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(#000 var(--fade), transparent);
-  mask-composite: intersect;
-  opacity: 0; transform: scale(1.06); filter: blur(10px) contrast(1.02);
+}
+/* The soft edges are painted over the photo in the page grey rather than cut
+   with a CSS mask: masked images that move or carry a filter can flicker or
+   go blank while scrolling in iPhone Safari. Same look, nothing fragile. */
+.hero__portrait::after, .r-hero__photo::after {
+  content: ""; position: absolute; inset: -1px; pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--gray) 0, rgba(109,109,109,0) var(--edge), rgba(109,109,109,0) calc(100% - var(--edge)), var(--gray) 100%),
+    linear-gradient(rgba(109,109,109,0) var(--fade), var(--gray));
+}
+.hero__portrait::after { --edge: 9%; }
+.hero__portrait img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transform: scale(1.06); filter: blur(10px);
   transition: opacity 1.6s var(--ease-out), transform 2.4s var(--ease-out), filter 1.6s var(--ease-out);
 }
-html.is-ready .hero__portrait img { opacity: 1; transform: scale(1); filter: blur(0) contrast(1.02); }
+html.is-ready .hero__portrait img { opacity: 1; transform: none; filter: none; }
+@media (hover: hover) and (pointer: fine) {
+  .hero__portrait { will-change: transform; }
+}
+/* Touch screens: no blur-in (heavy on phones) and no layer promotion. */
+@media (hover: none) {
+  .hero__portrait { transform: translateX(-50%); }
+  .hero__portrait img { filter: none; }
+}
 
 .headline {
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
@@ -552,11 +568,16 @@ html.is-ready .dots { opacity: 1; }
 }
 .stat__label { margin-top: 10px; font: 500 11px/1.45 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); max-width: 26ch; }
 .marquee {
+  position: relative;
   border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair);
   overflow: hidden; white-space: nowrap; padding: 14px 0;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
+/* Edge fades as grey overlays (not a mask) so the ticker animation stays cheap on phones. */
+.marquee::before, .marquee::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 8%; z-index: 1; pointer-events: none;
+}
+.marquee::before { left: 0; background: linear-gradient(90deg, var(--gray), rgba(109,109,109,0)); }
+.marquee::after { right: 0; background: linear-gradient(270deg, var(--gray), rgba(109,109,109,0)); }
 .marquee__track { display: inline-flex; animation: marquee 38s linear infinite; }
 .marquee:hover .marquee__track { animation-play-state: paused; }
 .marquee__track span {
@@ -638,11 +659,9 @@ html.is-ready .r-hero__name .word:last-child > span { transition-delay: .18s; }
 .r-hero__meta a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .r-hero__actions { margin-top: clamp(20px, 3vh, 30px); display: flex; flex-wrap: wrap; gap: 10px; }
 .r-hero__photo { position: relative; align-self: end; justify-self: center; width: min(100%, 560px); margin-bottom: -12%; }
+.r-hero__photo::after { --edge: 10%; --fade: 80%; }
 .r-hero__photo img {
-  width: 100%; height: auto;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(#000 80%, transparent);
-  -webkit-mask-composite: source-in; mask-composite: intersect;
-  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent), linear-gradient(#000 80%, transparent);
+  display: block; width: 100%; height: auto;
   opacity: 0; transform: translateY(30px) scale(1.03);
   transition: opacity 1.4s var(--ease-out) .2s, transform 2s var(--ease-out) .2s;
 }
@@ -884,7 +903,7 @@ html.is-ready .r-hero__photo img { opacity: 1; transform: none; }
   }
   .headline__side--r .rule { display: none; }
   .headline__side--r { flex-direction: row; }
-  .hero__portrait img { --fade: 74%; }
+  .hero__portrait { --fade: 74%; }
   .headline__side--l, .headline__side--r { justify-content: flex-start; }
   .headline__mid { display: flex; align-items: center; gap: 14px; }
   .headline__mid::before, .headline__mid::after { content: ""; flex: 1; height: var(--rule); background: currentColor; transform: scaleX(0); transition: transform 1.2s var(--ease) .6s; }
@@ -906,8 +925,11 @@ html.is-ready .r-hero__photo img { opacity: 1; transform: none; }
   .roles li b { font-size: clamp(24px, 7.6vw, 40px); }
   .dots { display: none; }
   .contact__row { grid-template-columns: 1fr; gap: 0; }
-  .contact__row .copy { justify-self: start; margin: -6px 0 16px 58px; }
-  .option { grid-template-columns: 44px 1fr auto; }
+  .contact__card { padding: 24px 20px; }
+  .contact__row .copy { justify-self: start; margin: -6px 0 16px 42px; }
+  .option { grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 12px; }
+  .option__arrow { width: 40px; height: 40px; }
+  .option__detail { font-size: 12px; overflow-wrap: anywhere; }
   .r-hero__name { font-size: clamp(36px, 12vw, 64px); flex-wrap: wrap; }
   .r-hero__name .rule { display: none; }
   .r-hero__meta { flex-direction: column; }
