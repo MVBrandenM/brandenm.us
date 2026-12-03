@@ -286,8 +286,14 @@
       moveInk(tab);
       tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
       if (dl) {
-        dl.href = tab.getAttribute('data-pdf');
-        const label = $('span', dl); if (label) label.textContent = tab.getAttribute('data-pdf-label');
+        const pdf = tab.getAttribute('data-pdf');
+        dl.classList.toggle('is-off', !pdf);
+        if (pdf) {
+          dl.href = pdf; dl.removeAttribute('aria-hidden'); dl.removeAttribute('tabindex');
+          const label = $('span', dl); if (label) label.textContent = tab.getAttribute('data-pdf-label');
+        } else {
+          dl.removeAttribute('href'); dl.setAttribute('aria-hidden', 'true'); dl.setAttribute('tabindex', '-1');
+        }
       }
       if (focus) tab.focus();
       if (push) history.replaceState(null, '', '#' + keyOf(tab));
