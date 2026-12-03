@@ -224,7 +224,9 @@
      ------------------------------------------------------------------ */
   const portrait = $('[data-parallax]');
   const headline = $('[data-headline]');
-  if (portrait && !reduced) {
+  /* Mouse/trackpad only: on phones a script-driven scroll transform lags
+     behind momentum scrolling and makes the portrait jitter. */
+  if (portrait && !reduced && finePointer) {
     let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
     const apply = () => {
       cx += (tx - cx) * 0.07; cy += (ty - cy) * 0.07;
@@ -238,14 +240,13 @@
       raf = (Math.abs(tx - cx) > 0.001 || Math.abs(ty - cy) > 0.001) ? requestAnimationFrame(apply) : 0;
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(apply); };
-    if (finePointer) {
-      window.addEventListener('pointermove', (e) => {
-        tx = e.clientX / window.innerWidth - 0.5;
-        ty = e.clientY / window.innerHeight - 0.5;
-        kick();
-      }, { passive: true });
-    }
-    window.addEventListener('scroll', () => { if (window.scrollY < window.innerHeight * 1.2) { raf = 0; apply(); } }, { passive: true });
+    window.addEventListener('pointermove', (e) => {
+      tx = e.clientX / window.innerWidth - 0.5;
+      ty = e.clientY / window.innerHeight - 0.5;
+      kick();
+    }, { passive: true });
+    // One update per frame while scrolling, never a second animation loop.
+    window.addEventListener('scroll', () => { if (window.scrollY < window.innerHeight * 1.2) kick(); }, { passive: true });
   }
 
   /* ------------------------------------------------------------------
